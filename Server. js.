@@ -1,5 +1,6 @@
 import express from "express";
 import crypto from "node:crypto";
+import path from "node:path";
 
 const app = express();
 const pending = new Map();
@@ -8,17 +9,19 @@ function randomKey() {
   return crypto.randomBytes(32).toString("base64url");
 }
 
-// Show your index.html homepage
 app.get("/", (req, res) => {
-  res.sendFile(process.cwd() + "/index.html");
+  res.sendFile(path.join(process.cwd(), "index.html"));
 });
 
-// Start Roblox login
+app.get("/health", (req, res) => {
+  res.send("Blox Fruits OAuth server is running!");
+});
+
 app.get("/login", (req, res) => {
   const clientId = process.env.CLIENT_ID;
   const redirectUri = process.env.REDIRECT_URI;
 
-  if (!clientId || !redirectUri) {
+  if (!clientId || !redirectUri || !process.env.CLIENT_SECRET) {
     return res.status(500).send("Server setup is incomplete.");
   }
 
@@ -50,7 +53,6 @@ app.get("/login", (req, res) => {
   res.redirect(authUrl.toString());
 });
 
-// Roblox callback
 app.get("/callback", async (req, res) => {
   const { code, state, error } = req.query;
 
@@ -61,8 +63,7 @@ app.get("/callback", async (req, res) => {
   const saved = pending.get(state);
   pending.delete(state);
 
-  if (!code || !saved ||
-      Date.now() - saved.createdAt > 600000) {
+  if (!code || !saved || Date.now() - saved.createdAt > 600000) {
     return res.status(400).send("Invalid or expired authorization.");
   }
 
@@ -99,6 +100,6 @@ app.get("/callback", async (req, res) => {
 
 const port = process.env.PORT || 3000;
 
-app.listen(port, () => {
-  console.log("Server is running.");
+app.listen(port, "0.0.0.0", () => {
+  console.log(`Server running on port ${port}`);
 });
