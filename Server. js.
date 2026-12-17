@@ -8,10 +8,12 @@ function randomKey() {
   return crypto.randomBytes(32).toString("base64url");
 }
 
+// Show your index.html homepage
 app.get("/", (req, res) => {
-  res.send("Blox Fruits OAuth server is running!");
+  res.sendFile(process.cwd() + "/index.html");
 });
 
+// Start Roblox login
 app.get("/login", (req, res) => {
   const clientId = process.env.CLIENT_ID;
   const redirectUri = process.env.REDIRECT_URI;
@@ -27,6 +29,7 @@ app.get("/login", (req, res) => {
     .digest("base64url");
 
   const state = randomKey();
+
   pending.set(state, {
     verifier,
     createdAt: Date.now()
@@ -47,6 +50,7 @@ app.get("/login", (req, res) => {
   res.redirect(authUrl.toString());
 });
 
+// Roblox callback
 app.get("/callback", async (req, res) => {
   const { code, state, error } = req.query;
 
@@ -67,6 +71,7 @@ app.get("/callback", async (req, res) => {
       grant_type: "authorization_code",
       code: String(code),
       client_id: process.env.CLIENT_ID,
+      client_secret: process.env.CLIENT_SECRET,
       redirect_uri: process.env.REDIRECT_URI,
       code_verifier: saved.verifier
     });
@@ -93,6 +98,7 @@ app.get("/callback", async (req, res) => {
 });
 
 const port = process.env.PORT || 3000;
+
 app.listen(port, () => {
   console.log("Server is running.");
 });
